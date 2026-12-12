@@ -22,6 +22,7 @@ FFMPEG = os.environ.get("FFMPEG") or shutil.which("ffmpeg") or imageio_ffmpeg.ge
 TILES = {"stage": 0, "golden": 1, "crane": 2}
 # tan(h/2) / tan(v/2) = 1080/1920, so the 9:16 frame is not stretched
 H_FOV, V_FOV = 68, 100
+MAX_CLIPS = 6  # keeps the clip under a minute and the wait short
 
 
 class RenderError(RuntimeError):
@@ -66,6 +67,21 @@ def segment_filter(tile: int, yaw: float, pitch: float, mix: float, title_file: 
     )
 
 
+def pick_moments(moments: list[dict], clip_sec: int) -> list[dict]:
+    """Fans press HYPE a lot: skip near-duplicates, then keep at most MAX_CLIPS across the show."""
+    chosen: list[dict] = []
+    last: dict[str, float] = {}
+    for moment in sorted(moments, key=lambda m: m["t"]):
+        camera = moment["cameraId"]
+        if camera in last and moment["t"] - last[camera] < clip_sec:
+            continue  # the same camera would show the same seconds again
+        last[camera] = moment["t"]
+        chosen.append(moment)
+    if len(chosen) <= MAX_CLIPS:
+        return chosen
+    return [chosen[round(i * (len(chosen) - 1) / (MAX_CLIPS - 1))] for i in range(MAX_CLIPS)]
+
+
 def render(
     job_id: str,
     media_id: str,
@@ -87,7 +103,7 @@ def render(
     try:
         (work / "title.txt").write_text(title, encoding="utf-8")
         latest_start = max(0.0, duration_of(video) - clip_sec)
-        moments = sorted(moments, key=lambda m: m["t"])
+        moments = pick_moments(moments, clip_sec)
 
         for i, moment in enumerate(moments):
             # The HYPE press is in the middle of its clip

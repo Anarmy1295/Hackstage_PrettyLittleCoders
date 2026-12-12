@@ -33,13 +33,9 @@ Without media files the player shows a synthetic concert marked DEMO SIGNAL.
 
 The app sends HYPE moments to this renderer on the laptop, so it must be running when you tap **Create Aftermovie**. Needs Python 3.10+; FFmpeg is installed with it.
 
-Connect the phone or start the emulator, then run in Git Bash:
+On Windows, double-click **`Start Aftermovie.bat`**. Elsewhere, run `bash backend/scripts/start.sh`.
 
-```bash
-bash backend/scripts/start.sh
-```
-
-Keep that window open. Run it again after every reconnect. It needs media in `backend/media/` (next section).
+Keep that window open. It reconnects the phone or emulator by itself. It needs media in `backend/media/` (next section).
 
 Check it: http://localhost:8000/api/v1/health
 

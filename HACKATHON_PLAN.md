@@ -279,6 +279,8 @@ Android → player: `window.SONA.pause()` and `window.SONA.resume()`. Only `brid
 | `GET /api/v1/aftermovies/{jobId}` (poll every second) | `{jobId, status, progress, url, fallback, error}` |
 | `GET /api/v1/health` | `{ok, ffmpeg, fallbackClip}` |
 
+Moments from the same camera closer together than one clip are merged, and at most 6 are used, spread over the show.
+
 `status`: `queued`, `rendering`, `done`, `failed`. If a render fails or takes over 20 s, the API serves `media/demo/aftermovie_demo.mp4` with `fallback: true`, provided that file exists.
 
 ### Media files per concert

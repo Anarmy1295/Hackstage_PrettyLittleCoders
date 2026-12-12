@@ -37,7 +37,7 @@ class AftermovieRequest(BaseModel):
     title: str = Field(min_length=1, max_length=60)
     clipSec: Literal[6, 8, 10] = 8
     mix: float = Field(default=0.3, ge=0, le=1)
-    moments: list[Moment] = Field(min_length=1, max_length=12)
+    moments: list[Moment] = Field(min_length=1, max_length=500)
 
 
 class AftermovieJob(BaseModel):
