@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0F172A">
+  <title>SONA — Sound &amp; Immersive Arena</title>
+
+  <style>
+    /* Bundled fonts (assets/fonts/) - nothing is loaded from the network. */
+    @font-face {
+      font-family: 'Orbitron';
+      src: url('fonts/Orbitron-Bold.woff2') format('woff2');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Orbitron';
+      src: url('fonts/Orbitron-Black.woff2') format('woff2');
+      font-weight: 900;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Montserrat';
+      src: url('fonts/Montserrat-SemiBold.woff2') format('woff2');
+      font-weight: 600;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-color: #0F172A;
+      --particle-color: #FAFBFD;
+      --primary-pink: #DF74B5;
+      --accent-mint: #9EEFE5;
+      --sona-cyan: #21FAFF;
+      --font-display: 'Orbitron', 'Eurostile', 'Bahnschrift', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-color);
+      color: var(--primary-pink);
+      font-family: var(--font-display);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+    }
+
+    /* Full-bleed 60fps particle canvas */
+    #particle-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.58s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity;
+      z-index: 1;
+    }
+
+    #particle-canvas.is-visible {
+      opacity: 1;
+    }
+
+    /* Ambient depth vignette & ultra-subtle cyberpunk scanlines */
+    .ambient-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(28, 43, 78, 0.42) 0%, rgba(15, 23, 42, 0.08) 52%, rgba(8, 13, 26, 0.55) 100%);
+    }
+
+    .cyber-scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      opacity: 0.04;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        rgba(158, 239, 229, 0.9) 0px,
+        rgba(158, 239, 229, 0.9) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+    }
+
+    /* Centered cyan energy bloom behind final SONA lock-in (GPU-only) */
+    #sona-aura {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: min(74vw, 520px);
+      height: min(44vw, 280px);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 4;
+      opacity: 0;
+      transform: translate3d(-50%, -50%, 0) scale(0.55);
+      background: radial-gradient(
+        ellipse at center,
+        rgba(33, 250, 255, 0.28) 0%,
+        rgba(158, 239, 229, 0.12) 38%,
+        rgba(33, 250, 255, 0) 72%
+      );
+      transition:
+        opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+    }
+
+    #sona-aura.is-active {
+      opacity: 0.9;
+      transform: translate3d(-50%, -50%, 0) scale(1);
+    }
+
+    #sona-aura.is-holding {
+      animation: aura-pulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes aura-pulse {
+      0%, 100% {
+        opacity: 0.82;
+        transform: translate3d(-50%, -50%, 0) scale(1);
+      }
+      50% {
+        opacity: 1;
+        transform: translate3d(-50%, -50%, 0) scale(1.08);
+      }
+    }
+
+    /* Main centered viewport stage */
+    #stage {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    #title-fx {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.95);
+      transform-origin: center center;
+      will-change: transform, opacity;
+    }
+
+    #title-fx.phase-reveal {
+      opacity: 1;
+      transform: scale(1);
+      transition:
+        opacity 0.42s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Electrified cyberpunk jitter & subtle neon pulse during Phase 2 */
+    #title-fx.is-jittering {
+      animation:
+        electric-jitter 1.05s steps(1, end) forwards,
+        cyber-flicker 1.05s linear forwards;
+    }
+
+    #title-fx.is-jittering::after {
+      content: '';
+      position: absolute;
+      inset: -14px -24px;
+      pointer-events: none;
+      background: linear-gradient(
+        105deg,
+        transparent 0%,
+        transparent 38%,
+        rgba(158, 239, 229, 0.22) 48%,
+        rgba(223, 116, 181, 0.16) 52%,
+        transparent 62%,
+        transparent 100%
+      );
+      transform: translate3d(-65%, 0, 0);
+      opacity: 0;
+      animation: mint-sheen 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
+      will-change: transform, opacity;
+    }
+
+    /* Hold phase: gentle ambient breathe on the locked SONA group */
+    #title-fx.phase-hold {
+      animation: sona-hold-pulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes electric-jitter {
+      0%   { transform: translate3d(0, 0, 0); }
+      8%   { transform: translate3d(-1.5px, 0.6px, 0); }
+      11%  { transform: translate3d(1.6px, -0.8px, 0); }
+      14%  { transform: translate3d(0, 0, 0); }
+      33%  { transform: translate3d(0, 0, 0); }
+      35%  { transform: translate3d(1.4px, 0.7px, 0); }
+      38%  { transform: translate3d(-1.2px, -0.5px, 0); }
+      41%  { transform: translate3d(0, 0, 0); }
+      67%  { transform: translate3d(0, 0, 0); }
+      69%  { transform: translate3d(-1.4px, 0.5px, 0); }
+      72%  { transform: translate3d(1.1px, -0.6px, 0); }
+      75%  { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(0, 0, 0); }
+    }
+
+    @keyframes cyber-flicker {
+      0%   { opacity: 0.25; }
+      7%   { opacity: 1; }
+      11%  { opacity: 0.72; }
+      15%  { opacity: 1; }
+      36%  { opacity: 0.86; }
+      40%  { opacity: 1; }
+      69%  { opacity: 0.88; }
+      73%  { opacity: 1; }
+      100% { opacity: 1; }
+    }
+
+    @keyframes mint-sheen {
+      0% {
+        opacity: 0;
+        transform: translate3d(-65%, 0, 0);
+      }
+      20% {
+        opacity: 0.85;
+      }
+      80% {
+        opacity: 0.65;
+      }
+      100% {
+        opacity: 0;
+        transform: translate3d(65%, 0, 0);
+      }
+    }
+
+    @keyframes sona-hold-pulse {
+      0%, 100% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.024);
+      }
+    }
+
+    /* Title typography & responsive layout (single line desktop, 3 balanced lines mobile) */
+    #title-line {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap;
+      align-items: baseline;
+      justify-content: center;
+      column-gap: 0.48em;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(1.35rem, 3.25vw, 3.15rem);
+      line-height: 1.15;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .phrase-group {
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 0.42em;
+    }
+
+    .word-unit {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.075em;
+    }
+
+    @media (max-width: 679px) {
+      #title-line {
+        flex-direction: column;
+        align-items: center;
+        row-gap: 0.28em;
+        font-size: clamp(1.45rem, 7.2vw, 2.2rem);
+      }
+    }
+
+    /* Individual character spans: zero letter-spacing so getBoundingClientRect() is exact */
+    .char {
+      display: inline-block;
+      letter-spacing: 0;
+      color: var(--primary-pink);
+      transform-origin: center center;
+      text-shadow:
+        0 0 2px rgba(158, 239, 229, 0.92),
+        0 0 8px rgba(158, 239, 229, 0.48),
+        0 0 18px rgba(223, 116, 181, 0.88),
+        0 0 38px rgba(223, 116, 181, 0.45);
+      will-change: transform, opacity;
+    }
+
+    .char.dissolve {
+      transition:
+        transform 0.62s cubic-bezier(0.4, 0, 0.6, 1),
+        opacity 0.56s cubic-bezier(0.4, 0, 1, 1);
+    }
+
+    .char.dissolve.is-dissolving {
+      opacity: 0;
+      transform: translate3d(var(--dx, 0px), var(--dy, -14px), 0) scale(0.58);
+    }
+
+    .char.keep {
+      position: relative;
+      z-index: 2;
+      transition:
+        transform 1.45s cubic-bezier(0.22, 1, 0.36, 1),
+        color 0.42s ease-out,
+        text-shadow 0.58s ease-out;
+    }
+
+    .char.keep.is-sona {
+      color: var(--sona-cyan);
+      text-shadow:
+        0 0 5px rgba(255, 255, 255, 0.85),
+        0 0 16px rgba(33, 250, 255, 0.95),
+        0 0 34px rgba(33, 250, 255, 0.72),
+        0 0 68px rgba(33, 250, 255, 0.36);
+    }
+
+    /* Invisible ghost target defining exact centered SONA geometry */
+    #sona-target {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      visibility: hidden;
+      z-index: 0;
+    }
+
+    .sona-target-word {
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 0.16em;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(2.85rem, 11.5vw, 5.75rem);
+      line-height: 1;
+      text-transform: uppercase;
+    }
+
+    .target-char {
+      display: inline-block;
+      letter-spacing: 0;
+    }
+
+    /* Subtle desktop-only Replay control shown after completion */
+    #replay-btn {
+      position: fixed;
+      bottom: max(24px, env(safe-area-inset-bottom, 24px));
+      left: 50%;
+      transform: translate3d(-50%, 8px, 0);
+      z-index: 10;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(158, 239, 229, 0.32);
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--accent-mint);
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 0 18px rgba(33, 250, 255, 0.12);
+      transition:
+        opacity 0.4s ease,
+        transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        color 0.2s ease;
+    }
+
+    #replay-btn.is-visible {
+      opacity: 0.85;
+      pointer-events: auto;
+      transform: translate3d(-50%, 0, 0);
+    }
+
+    #replay-btn:hover,
+    #replay-btn:focus-visible {
+      opacity: 1;
+      outline: none;
+      color: var(--sona-cyan);
+      border-color: rgba(33, 250, 255, 0.75);
+      box-shadow: 0 0 22px rgba(33, 250, 255, 0.32);
+    }
+
+    #replay-btn svg {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+
+    /* Swipe-up hint: appears when the choreography ends and opens Home */
+    #swipe-hint {
+      position: fixed;
+      bottom: max(40px, env(safe-area-inset-bottom, 40px));
+      left: 50%;
+      transform: translate3d(-50%, 12px, 0);
+      z-index: 9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 24px;
+      border: 0;
+      background: none;
+      color: var(--accent-mint);
+      font: 600 13px/1 'Montserrat', system-ui, sans-serif;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      text-shadow: 0 0 14px rgba(158, 239, 229, 0.65);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #swipe-hint.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate3d(-50%, 0, 0);
+    }
+
+    #swipe-hint svg {
+      width: 28px;
+      height: 28px;
+      animation: swipe-bob 1.4s ease-in-out infinite;
+    }
+
+    @keyframes swipe-bob {
+      0%, 100% { transform: translateY(4px); }
+      50%      { transform: translateY(-6px); }
+    }
+
+    /* Accessibility: reduced motion respects OS preference while keeping timing hook intact */
+    @media (prefers-reduced-motion: reduce) {
+      #title-fx.is-jittering,
+      #title-fx.is-jittering::after,
+      #title-fx.phase-hold,
+      #sona-aura.is-holding,
+      #swipe-hint svg {
+        animation: none !important;
+      }
+      .char.dissolve,
+      .char.keep,
+      #particle-canvas,
+      #sona-aura {
+        transition-duration: 0.25s !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="particle-canvas" aria-hidden="true"></canvas>
+  <div class="ambient-vignette" aria-hidden="true"></div>
+  <div class="cyber-scanlines" aria-hidden="true"></div>
+  <div id="sona-aura" aria-hidden="true"></div>
+
+  <main id="stage">
+    <div id="title-fx">
+      <div id="title-line" role="heading" aria-level="1" aria-label="Sound &amp; Immersive Arena"></div>
+    </div>
+  </main>
+
+  <!-- Hidden ghost layout used exclusively to calculate exact centered SONA slot coordinates -->
+  <div id="sona-target" aria-hidden="true">
+    <div class="sona-target-word">
+      <span class="target-char" data-slot="0">S</span>
+      <span class="target-char" data-slot="1">O</span>
+      <span class="target-char" data-slot="2">N</span>
+      <span class="target-char" data-slot="3">A</span>
+    </div>
+  </div>
+
+  <button id="swipe-hint" type="button" aria-label="Swipe up to enter SONA">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M6 15l6-6 6 6" />
+    </svg>
+    <span>Swipe up</span>
+  </button>
+
+  <button id="replay-btn" type="button" aria-label="Replay splash animation (Shortcut: R)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5" />
+    </svg>
+    <span>Replay · R</span>
+  </button>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. DOM & CHARACTER SETUP ("Sound & Immersive Arena" -> "SONA")
+      // =========================================================================
+      const PHRASE_GROUPS = [
+        [
+          { text: 'Sound', keepIndices: [0, 1], slotStart: 0 },
+          { text: '&', keepIndices: [], slotStart: -1 }
+        ],
+        [
+          { text: 'Immersive', keepIndices: [], slotStart: -1 }
+        ],
+        [
+          { text: 'Arena', keepIndices: [3, 4], slotStart: 2 }
+        ]
+      ];
+
+      const canvas = document.getElementById('particle-canvas');
+      const ctx = canvas.getContext('2d', { alpha: true });
+      const titleFx = document.getElementById('title-fx');
+      const titleLine = document.getElementById('title-line');
+      const sonaAura = document.getElementById('sona-aura');
+      const replayBtn = document.getElementById('replay-btn');
+      const swipeHint = document.getElementById('swipe-hint');
+      const targetSlots = Array.from(document.querySelectorAll('#sona-target .target-char'));
+
+      let keepChars = [];
+      let dissolveChars = [];
+
+      function buildTitleDOM() {
+        titleLine.innerHTML = '';
+        keepChars = new Array(4);
+        dissolveChars = [];
+        let globalIndex = 0;
+
+        PHRASE_GROUPS.forEach((group) => {
+          const groupEl = document.createElement('span');
+          groupEl.className = 'phrase-group';
+
+          group.forEach((wordDef) => {
+            const wordEl = document.createElement('span');
+            wordEl.className = 'word-unit';
+
+            for (let i = 0; i < wordDef.text.length; i++) {
+              const ch = wordDef.text[i];
+              const span = document.createElement('span');
+              span.textContent = ch;
+
+              const keepPos = wordDef.keepIndices.indexOf(i);
+              if (keepPos !== -1) {
+                const slot = wordDef.slotStart + keepPos;
+                span.className = 'char keep';
+                span.dataset.slot = String(slot);
+                keepChars[slot] = span;
+              } else {
+                span.className = 'char dissolve';
+                // Deterministic outward drift vector & stagger per index
+                const angle = ((globalIndex * 137.5) % 360) * (Math.PI / 180);
+                const dist = 10 + (globalIndex % 4) * 5;
+                span.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+                span.style.setProperty('--dy', `${Math.sin(angle) * dist - 6}px`);
+                span.style.transitionDelay = `${(globalIndex % 6) * 26}ms`;
+                dissolveChars.push(span);
+              }
+
+              wordEl.appendChild(span);
+              globalIndex++;
+            }
+
+            groupEl.appendChild(wordEl);
+          });
+
+          titleLine.appendChild(groupEl);
+        });
+      }
+
+      // =========================================================================
+      // 2. 60FPS CANVAS PARTICLE FIELD & DISSOLVE SPARKS
+      // =========================================================================
+      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let viewW = 0;
+      let viewH = 0;
+      let dpr = 1;
+      let stars = [];
+      let sparks = [];
+      let energyRings = [];
+      let animFrameId = null;
+      let lastFrameTime = 0;
+
+      function createStars(width, height) {
+        const count = width < 680 ? 72 : 132;
+        const list = new Array(count);
+        for (let i = 0; i < count; i++) {
+          const isAccent = i % 11 === 0;
+          const isPinkTint = i % 17 === 0;
+          list[i] = {
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: 0.55 + Math.random() * 1.65,
+            vx: (Math.random() - 0.5) * 9,
+            vy: -(4 + Math.random() * 11),
+            baseAlpha: 0.22 + Math.random() * 0.62,
+            twinkleSpeed: 1.1 + Math.random() * 2.4,
+            phase: Math.random() * Math.PI * 2,
+            cross: Math.random() < 0.16,
+            tint: isAccent ? '#9EEFE5' : (isPinkTint ? '#DF74B5' : '#FAFBFD')
+          };
+        }
+        return list;
+      }
+
+      function resizeCanvas() {
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.round(viewW * dpr);
+        canvas.height = Math.round(viewH * dpr);
+        canvas.style.width = `${viewW}px`;
+        canvas.style.height = `${viewH}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        if (stars.length === 0) {
+          stars = createStars(viewW, viewH);
+        } else {
+          // Keep existing stars proportional if viewport resizes
+          const targetCount = viewW < 680 ? 72 : 132;
+          if (Math.abs(stars.length - targetCount) > 20) {
+            stars = createStars(viewW, viewH);
+          } else {
+            for (let i = 0; i < stars.length; i++) {
+              if (stars[i].x > viewW) stars[i].x = Math.random() * viewW;
+              if (stars[i].y > viewH) stars[i].y = Math.random() * viewH;
+            }
+          }
+        }
+      }
+
+      function spawnDissolveSparks(rects) {
+        if (reducedMotion) return;
+        const colors = ['#DF74B5', '#9EEFE5', '#21FAFF', '#FAFBFD'];
+        const sparksPerChar = viewW < 680 ? 2 : 3;
+
+        for (let i = 0; i < rects.length; i++) {
+          const r = rects[i];
+          const cx = r.left + r.width * 0.5;
+          const cy = r.top + r.height * 0.5;
+          for (let j = 0; j < sparksPerChar; j++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 26 + Math.random() * 64;
+            sparks.push({
+              x: cx + (Math.random() - 0.5) * r.width * 0.5,
+              y: cy + (Math.random() - 0.5) * r.height * 0.4,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 12,
+              size: 1.0 + Math.random() * 1.6,
+              life: 0,
+              maxLife: 0.55 + Math.random() * 0.45,
+              color: colors[(i + j) % colors.length]
+            });
+          }
+        }
+      }
+
+      function spawnLockRing() {
+        if (reducedMotion) return;
+        energyRings.push({
+          x: viewW * 0.5,
+          y: viewH * 0.5,
+          radius: 24,
+          maxRadius: Math.min(viewW, viewH) * 0.36,
+          life: 0,
+          maxLife: 0.72
+        });
+      }
+
+      function renderParticles(now) {
+        animFrameId = requestAnimationFrame(renderParticles);
+        if (document.hidden) {
+          lastFrameTime = now;
+          return;
+        }
+
+        const dt = lastFrameTime ? Math.min((now - lastFrameTime) / 1000, 0.05) : 0.016;
+        lastFrameTime = now;
+        const t = now * 0.001;
+
+        ctx.clearRect(0, 0, viewW, viewH);
+
+        // Background star-like particles & sprinkles
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          if (!reducedMotion) {
+            s.x += s.vx * dt;
+            s.y += s.vy * dt;
+
+            if (s.y < -6) s.y = viewH + 6;
+            if (s.y > viewH + 6) s.y = -6;
+            if (s.x < -6) s.x = viewW + 6;
+            if (s.x > viewW + 6) s.x = -6;
+          }
+
+          const twinkle = reducedMotion
+            ? 1
+            : 0.55 + 0.45 * Math.sin(t * s.twinkleSpeed + s.phase);
+          const alpha = s.baseAlpha * twinkle;
+
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = s.tint;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (s.cross && alpha > 0.45) {
+            const arm = s.r * 2.8;
+            ctx.strokeStyle = s.tint;
+            ctx.lineWidth = 0.65;
+            ctx.beginPath();
+            ctx.moveTo(s.x - arm, s.y);
+            ctx.lineTo(s.x + arm, s.y);
+            ctx.moveTo(s.x, s.y - arm);
+            ctx.lineTo(s.x, s.y + arm);
+            ctx.stroke();
+          }
+        }
+
+        // Transient dissolve sparks
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const p = sparks[i];
+          p.life += dt;
+          if (p.life >= p.maxLife) {
+            sparks.splice(i, 1);
+            continue;
+          }
+          const progress = p.life / p.maxLife;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.96;
+          p.vy *= 0.96;
+
+          ctx.globalAlpha = (1 - progress) * 0.9;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * (1 - progress * 0.4), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Subtle cyan energy pulse on SONA lock-in
+        for (let i = energyRings.length - 1; i >= 0; i--) {
+          const ring = energyRings[i];
+          ring.life += dt;
+          if (ring.life >= ring.maxLife) {
+            energyRings.splice(i, 1);
+            continue;
+          }
+          const progress = ring.life / ring.maxLife;
+          const eased = 1 - Math.pow(1 - progress, 3);
+          const currentR = ring.radius + (ring.maxRadius - ring.radius) * eased;
+
+          ctx.globalAlpha = (1 - progress) * 0.34;
+          ctx.strokeStyle = '#21FAFF';
+          ctx.lineWidth = 1.6 * (1 - progress * 0.5);
+          ctx.beginPath();
+          ctx.arc(ring.x, ring.y, currentR, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.globalAlpha = 1;
+      }
+
+      // =========================================================================
+      // 3. PIXEL-ACCURATE FLIP MORPH & CHOREOGRAPHY STATE MACHINE
+      // =========================================================================
+      let timers = [];
+      let isMorphed = false;
+      let isCompleted = false;
+      let morphRafId = null;
+
+      function scheduleTimeout(fn, ms) {
+        const id = window.setTimeout(fn, ms);
+        timers.push(id);
+        return id;
+      }
+
+      function clearAllTimers() {
+        for (let i = 0; i < timers.length; i++) {
+          clearTimeout(timers[i]);
+        }
+        timers = [];
+        if (morphRafId !== null) {
+          cancelAnimationFrame(morphRafId);
+          morphRafId = null;
+        }
+      }
+
+      function applyFlipTransforms(animate) {
+        // Ensure container has zero active transform before measuring rects
+        titleFx.classList.remove('is-jittering', 'phase-hold');
+        // Some WebViews are still running the 0.95 -> 1 reveal here, which would misalign SO and NA
+        titleFx.style.transition = 'none';
+        titleFx.style.transform = 'none';
+
+        if (!animate) {
+          for (let i = 0; i < keepChars.length; i++) {
+            keepChars[i].style.transition = 'none';
+            keepChars[i].style.transform = 'none';
+          }
+        }
+
+        // Batch ALL DOM reads together to avoid layout thrashing
+        const srcFontSize = parseFloat(getComputedStyle(keepChars[0]).fontSize);
+        const dstFontSize = parseFloat(getComputedStyle(targetSlots[0]).fontSize);
+        const scale = dstFontSize / srcFontSize;
+
+        const srcRects = keepChars.map((el) => el.getBoundingClientRect());
+        const dstRects = targetSlots.map((el) => el.getBoundingClientRect());
+        const dissolveRects = animate ? dissolveChars.map((el) => el.getBoundingClientRect()) : null;
+
+        const transforms = srcRects.map((src, idx) => {
+          const dst = dstRects[idx];
+          const srcCx = src.left + src.width * 0.5;
+          const srcCy = src.top + src.height * 0.5;
+          const dstCx = dst.left + dst.width * 0.5;
+          const dstCy = dst.top + dst.height * 0.5;
+          const dx = dstCx - srcCx;
+          const dy = dstCy - srcCy;
+          return `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+        });
+
+        // Batch ALL DOM writes in a single animation frame
+        const commitWrites = () => {
+          if (animate && dissolveRects) {
+            spawnDissolveSparks(dissolveRects);
+            for (let i = 0; i < dissolveChars.length; i++) {
+              dissolveChars[i].classList.add('is-dissolving');
+            }
+          }
+
+          for (let i = 0; i < keepChars.length; i++) {
+            if (!animate) {
+              // Force style recalc before restoring transitions on resize
+              void keepChars[i].offsetWidth;
+              keepChars[i].style.transition = '';
+            }
+            keepChars[i].classList.add('is-sona');
+            keepChars[i].style.transform = transforms[i];
+          }
+        };
+
+        if (animate) {
+          morphRafId = requestAnimationFrame(commitWrites);
+        } else {
+          commitWrites();
+          if (isCompleted) {
+            titleFx.classList.add('phase-hold');
+          }
+        }
+      }
+
+      function notifySplashFinished() {
+        if (isCompleted) return;
+        isCompleted = true;
+
+        // The animation is over, but Home opens only when the user swipes up.
+        // Tell Kotlin, so it cancels its "page never loaded" fallback timer.
+        callBridge('onSplashAnimationDone');
+        swipeHint.classList.add('is-visible');
+
+        window.dispatchEvent(new CustomEvent('sona:splashFinished'));
+      }
+
+      function callBridge(method) {
+        try {
+          window.AndroidBridge[method]();
+          return true;
+        } catch (err) {
+          return false; // No bridge: desktop preview
+        }
+      }
+
+      // =========================================================================
+      // SWIPE UP -> HOME (active once the choreography has finished)
+      // =========================================================================
+      const SWIPE_DISTANCE = 0.18; // share of the screen height
+      const SWIPE_VELOCITY = 0.6;  // px per ms
+      let swipeStartY = null;
+      let swipeStartT = 0;
+      let isExiting = false;
+
+      window.addEventListener('pointerdown', (e) => {
+        if (!isCompleted || isExiting) return;
+        swipeStartY = e.clientY;
+        swipeStartT = performance.now();
+        document.body.style.transition = 'none';
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (swipeStartY === null) return;
+        document.body.style.transform = `translateY(${Math.min(0, e.clientY - swipeStartY)}px)`;
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (swipeStartY === null) return;
+        const dy = e.clientY - swipeStartY;
+        const velocity = dy / Math.max(1, performance.now() - swipeStartT);
+        swipeStartY = null;
+        if (dy < -window.innerHeight * SWIPE_DISTANCE || (dy < -24 && velocity < -SWIPE_VELOCITY)) {
+          exitUp();
+        } else {
+          snapBack();
+        }
+      });
+
+      window.addEventListener('pointercancel', () => {
+        if (swipeStartY === null) return;
+        swipeStartY = null;
+        snapBack();
+      });
+
+      // Fallbacks when the gesture is not recognised: tap the chevron, ArrowUp, Enter
+      swipeHint.addEventListener('click', exitUp);
+
+      function snapBack() {
+        document.body.style.transition = 'transform 200ms ease-out';
+        document.body.style.transform = '';
+      }
+
+      function exitUp() {
+        if (!isCompleted || isExiting) return;
+        isExiting = true;
+        document.body.style.transition = 'transform 320ms cubic-bezier(.2,.8,.2,1), opacity 320ms';
+        document.body.style.transform = 'translateY(-100%)';
+        document.body.style.opacity = '0';
+        window.setTimeout(() => {
+          if (callBridge('onSplashFinished')) return;
+          // Desktop preview: there is no Home to open, so come back and offer a replay
+          isExiting = false;
+          document.body.style.transition = 'none';
+          document.body.style.transform = '';
+          document.body.style.opacity = '';
+          swipeHint.classList.remove('is-visible');
+          replayBtn.classList.add('is-visible');
+        }, 300);
+      }
+
+      function resetState() {
+        clearAllTimers();
+        swipeHint.classList.remove('is-visible');
+        isMorphed = false;
+        isCompleted = false;
+        sparks = [];
+        energyRings = [];
+
+        canvas.classList.remove('is-visible');
+        sonaAura.classList.remove('is-active', 'is-holding');
+        replayBtn.classList.remove('is-visible');
+        titleFx.classList.remove('phase-reveal', 'is-jittering', 'phase-hold');
+        titleFx.style.transition = '';
+        titleFx.style.transform = '';
+
+        buildTitleDOM();
+      }
+
+      function startChoreography() {
+        resetState();
+
+        // Phase 1 (0.0s - 0.6s): Particle field fades in & comes alive
+        requestAnimationFrame(() => {
+          canvas.classList.add('is-visible');
+        });
+
+        const fontsReady = (document.fonts && document.fonts.ready)
+          ? Promise.race([
+              document.fonts.ready,
+              new Promise((resolve) => scheduleTimeout(resolve, 450))
+            ])
+          : Promise.resolve();
+
+        const introStart = performance.now();
+
+        fontsReady.then(() => {
+          const elapsed = performance.now() - introStart;
+          const delayToReveal = Math.max(0, 600 - elapsed);
+
+          // Phase 2 (0.6s - 1.8s): Title Reveal + cyberpunk glow & electric flicker/jitter
+          scheduleTimeout(() => {
+            titleFx.classList.add('phase-reveal', 'is-jittering');
+          }, delayToReveal);
+
+          // Stop electric jitter cleanly at 1.72s so FLIP rect reads are resting at transform: none
+          scheduleTimeout(() => {
+            titleFx.classList.remove('is-jittering');
+          }, delayToReveal + 1120);
+
+          // Phase 3 (1.8s - 3.4s): Isolate SO + NA, FLIP morph to centered SONA, dissolve middle
+          scheduleTimeout(() => {
+            isMorphed = true;
+            applyFlipTransforms(true);
+          }, delayToReveal + 1200);
+
+          // Lock-in accent pulse & cyan energy aura at ~3.32s
+          scheduleTimeout(() => {
+            spawnLockRing();
+            sonaAura.classList.add('is-active');
+          }, delayToReveal + 2720);
+
+          // Phase 4 (3.4s - 4.2s): Ambient hold on SONA, then show the swipe-up hint
+          scheduleTimeout(() => {
+            titleFx.classList.add('phase-hold');
+            sonaAura.classList.add('is-holding');
+          }, delayToReveal + 2800);
+
+          scheduleTimeout(() => {
+            notifySplashFinished();
+          }, delayToReveal + 3600);
+        });
+      }
+
+      // =========================================================================
+      // 4. EVENT LISTENERS & INITIALIZATION
+      // =========================================================================
+      let resizeRaf = null;
+      window.addEventListener('resize', () => {
+        if (resizeRaf !== null) cancelAnimationFrame(resizeRaf);
+        resizeRaf = requestAnimationFrame(() => {
+          resizeRaf = null;
+          resizeCanvas();
+          if (isMorphed) {
+            applyFlipTransforms(false);
+          }
+        });
+      });
+
+      replayBtn.addEventListener('click', () => {
+        startChoreography();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if ((e.key === 'r' || e.key === 'R') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+          startChoreography();
+        }
+        if (e.key === 'ArrowUp' || e.key === 'Enter') {
+          exitUp();
+        }
+      });
+
+      // Expose clean debug/replay handle for testing
+      window.SONASplash = {
+        replay: startChoreography,
+        isCompleted: () => isCompleted
+      };
+
+      resizeCanvas();
+      animFrameId = requestAnimationFrame(renderParticles);
+      startChoreography();
+    })();
+  </script>
+</body>
+</html>

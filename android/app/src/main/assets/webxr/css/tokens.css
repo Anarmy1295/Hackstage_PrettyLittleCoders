@@ -1,0 +1,31 @@
+/* [Owner: Ana] Mirrors ui/theme/Color.kt and ui/theme/Theme.kt. Change both together. */
+@font-face { font-family: 'Orbitron'; src: url('../../fonts/Orbitron-Bold.woff2') format('woff2'); font-weight: 700; }
+@font-face { font-family: 'Orbitron'; src: url('../../fonts/Orbitron-Black.woff2') format('woff2'); font-weight: 900; }
+@font-face { font-family: 'Bebas Neue'; src: url('../../fonts/BebasNeue-Regular.woff2') format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Montserrat'; src: url('../../fonts/Montserrat-Regular.woff2') format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Montserrat'; src: url('../../fonts/Montserrat-Medium.woff2') format('woff2'); font-weight: 500; }
+@font-face { font-family: 'Montserrat'; src: url('../../fonts/Montserrat-SemiBold.woff2') format('woff2'); font-weight: 600; }
+
+:root {
+  --sona-bg: #0F172A;
+  --sona-cyan: #21FAFF;
+  --sona-mint: #9EEFE5;
+  --sona-pink: #DF74B5;
+  --sona-white: #FAFBFD;
+
+  --sona-surface: rgba(28, 43, 78, 0.42);
+  --sona-surface-deep: rgba(8, 13, 26, 0.55);
+  --sona-text-2: rgba(250, 251, 253, 0.70);
+  --sona-border: 1px solid rgba(158, 239, 229, 0.22);
+  --sona-glow-cyan: 0 0 24px rgba(33, 250, 255, 0.36);
+  --sona-glow-pink: 0 0 24px rgba(223, 116, 181, 0.45);
+
+  --r-card: 20px;
+  --r-pill: 999px;
+
+  --font-brand: 'Orbitron', system-ui, sans-serif;
+  --font-display: 'Bebas Neue', system-ui, sans-serif;
+  --font-body: 'Montserrat', system-ui, sans-serif;
+
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}

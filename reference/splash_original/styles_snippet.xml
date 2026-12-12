@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merge into app/src/main/res/values/styles.xml (or themes.xml) -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Transparent drawable helper for suppressing the Android 12+ system splash icon -->
+    <color name="sona_splash_bg">#0F172A</color>
+
+    <style name="Theme.Sona.Splash" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <!-- Prevents white flash before WebView finishes first paint -->
+        <item name="android:windowBackground">@color/sona_splash_bg</item>
+        <item name="android:colorBackground">@color/sona_splash_bg</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="p">shortEdges</item>
+
+        <!-- Android 12+ (API 31+) system splash window styling -->
+        <item name="android:windowSplashScreenBackground" tools:targetApi="s">@color/sona_splash_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="s">@android:color/transparent</item>
+    </style>
+
+</resources>

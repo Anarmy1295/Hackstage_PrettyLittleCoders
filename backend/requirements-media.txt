@@ -1,0 +1,3 @@
+# Only on the laptop that separates the stems (big download: PyTorch)
+demucs==4.0.1
+soundfile>=0.12

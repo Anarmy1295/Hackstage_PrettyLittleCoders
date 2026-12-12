@@ -1,0 +1,44 @@
+[
+  {
+    "id": "hyp_seed_1",
+    "concertId": "cnc_marea_de_sunet",
+    "userId": "usr_demo",
+    "t": 24.5,
+    "yaw": -18.0,
+    "pitch": 4.0,
+    "fov": 75.0,
+    "cameraId": "golden",
+    "source": "manual",
+    "score": null,
+    "mix": 0.3,
+    "createdAt": "2026-08-15T22:10:00+03:00"
+  },
+  {
+    "id": "hyp_seed_2",
+    "concertId": "cnc_marea_de_sunet",
+    "userId": "usr_demo",
+    "t": 61.2,
+    "yaw": 35.5,
+    "pitch": 10.0,
+    "fov": 75.0,
+    "cameraId": "stage",
+    "source": "auto",
+    "score": 0.93,
+    "mix": 0.3,
+    "createdAt": "2026-08-15T22:10:00+03:00"
+  },
+  {
+    "id": "hyp_seed_3",
+    "concertId": "cnc_marea_de_sunet",
+    "userId": "usr_demo",
+    "t": 96.0,
+    "yaw": 0.0,
+    "pitch": -20.0,
+    "fov": 75.0,
+    "cameraId": "crane",
+    "source": "manual",
+    "score": null,
+    "mix": 0.3,
+    "createdAt": "2026-08-15T22:10:00+03:00"
+  }
+]

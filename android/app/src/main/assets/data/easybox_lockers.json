@@ -1,0 +1,112 @@
+[
+  {
+    "id": "ebx_buc_001",
+    "name": "easybox Demo Piața Victoriei",
+    "address": "Piața Victoriei, zona metrou",
+    "city": "București",
+    "lat": 44.4527,
+    "lng": 26.0853,
+    "openHours": "24/7",
+    "available": true,
+    "freeSlots": 5
+  },
+  {
+    "id": "ebx_buc_002",
+    "name": "easybox Demo Arena Națională",
+    "address": "Bd. Basarabia, zona stadion",
+    "city": "București",
+    "lat": 44.4371,
+    "lng": 26.1526,
+    "openHours": "24/7",
+    "available": true,
+    "freeSlots": 9
+  },
+  {
+    "id": "ebx_buc_003",
+    "name": "easybox Demo Drumul Taberei",
+    "address": "Drumul Taberei, zona parc",
+    "city": "București",
+    "lat": 44.4205,
+    "lng": 26.031,
+    "openHours": "24/7",
+    "available": false,
+    "freeSlots": 0
+  },
+  {
+    "id": "ebx_buc_004",
+    "name": "easybox Demo Piața Unirii",
+    "address": "Piața Unirii, zona parc",
+    "city": "București",
+    "lat": 44.4268,
+    "lng": 26.1025,
+    "openHours": "07:00–23:00",
+    "available": true,
+    "freeSlots": 3
+  },
+  {
+    "id": "ebx_clj_001",
+    "name": "easybox Demo Cluj Arena",
+    "address": "Aleea Stadionului, zona arenă",
+    "city": "Cluj-Napoca",
+    "lat": 46.7685,
+    "lng": 23.5724,
+    "openHours": "24/7",
+    "available": true,
+    "freeSlots": 7
+  },
+  {
+    "id": "ebx_clj_002",
+    "name": "easybox Demo Mărăști",
+    "address": "Piața Mărăști",
+    "city": "Cluj-Napoca",
+    "lat": 46.7779,
+    "lng": 23.6136,
+    "openHours": "24/7",
+    "available": true,
+    "freeSlots": 4
+  },
+  {
+    "id": "ebx_tim_001",
+    "name": "easybox Demo Piața Victoriei Timișoara",
+    "address": "Piața Victoriei",
+    "city": "Timișoara",
+    "lat": 45.7525,
+    "lng": 21.2249,
+    "openHours": "24/7",
+    "available": true,
+    "freeSlots": 6
+  },
+  {
+    "id": "ebx_ias_001",
+    "name": "easybox Demo Copou",
+    "address": "Bd. Carol I, zona Copou",
+    "city": "Iași",
+    "lat": 47.179,
+    "lng": 27.567,
+    "openHours": "24/7",
+    "available": true,
+    "freeSlots": 8
+  },
+  {
+    "id": "ebx_cta_001",
+    "name": "easybox Demo Mamaia",
+    "address": "Bd. Mamaia, zona Plaja Modern",
+    "city": "Constanța",
+    "lat": 44.189,
+    "lng": 28.649,
+    "openHours": "08:00–22:00",
+    "available": true,
+    "freeSlots": 2
+  },
+  {
+    "id": "ebx_bv_001",
+    "name": "easybox Demo Piața Sfatului",
+    "address": "Piața Sfatului, zona centrală",
+    "city": "Brașov",
+    "lat": 45.6423,
+    "lng": 25.5887,
+    "openHours": "24/7",
+    "available": true,
+    "freeSlots": 5
+  }
+]

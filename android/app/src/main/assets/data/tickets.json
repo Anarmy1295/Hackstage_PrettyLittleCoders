@@ -1,0 +1,52 @@
+[
+  {
+    "id": "tkt_demo",
+    "code": "SONA-DEMO-2026",
+    "concertId": "cnc_neon_nights_main",
+    "userId": null,
+    "seat": "Golden Circle 360°",
+    "priceRon": 189.0,
+    "reusable": true,
+    "redeemedAt": null
+  },
+  {
+    "id": "tkt_0001",
+    "code": "SONA-ECHO-7K2M",
+    "concertId": "cnc_carpathian_echo",
+    "userId": "usr_demo",
+    "seat": "Tribuna A",
+    "priceRon": 149.0,
+    "reusable": false,
+    "redeemedAt": "2026-11-28T18:12:00+02:00"
+  },
+  {
+    "id": "tkt_0002",
+    "code": "SONA-MARE-4T9X",
+    "concertId": "cnc_marea_de_sunet",
+    "userId": "usr_demo",
+    "seat": "General Access 360°",
+    "priceRon": 129.0,
+    "reusable": false,
+    "redeemedAt": "2026-08-01T10:40:00+03:00"
+  },
+  {
+    "id": "tkt_0003",
+    "code": "SONA-SIMF-3H8Q",
+    "concertId": "cnc_simfonia_digitala",
+    "userId": null,
+    "seat": "Categoria I",
+    "priceRon": 219.0,
+    "reusable": false,
+    "redeemedAt": null
+  },
+  {
+    "id": "tkt_0004",
+    "code": "SONA-NEON-5R6W",
+    "concertId": "cnc_neon_nights_main",
+    "userId": "usr_maria",
+    "seat": "Golden Circle 360°",
+    "priceRon": 189.0,
+    "reusable": false,
+    "redeemedAt": "2026-12-10T09:05:00+02:00"
+  }
+]

@@ -1,0 +1,31 @@
+# Android / Gradle
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Concert media is too big for Git (GitHub rejects files over 100 MB): share it by USB or Drive
+android/app/src/main/assets/media/**/*.mp4
+android/app/src/main/assets/media/**/*.m4a
+backend/media/**/*.mp4
+backend/media/**/*.m4a
+backend/media/**/*.wav
+backend/media/out/*
+backend/work/
+!**/.gitkeep
+
+# OS
+.DS_Store
+Thumbs.db

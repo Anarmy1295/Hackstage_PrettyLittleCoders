@@ -1,0 +1,70 @@
+[
+  {
+    "id": "usr_demo",
+    "username": "demo",
+    "email": "andrei.ionescu@example.com",
+    "firstName": "Andrei",
+    "lastName": "Ionescu",
+    "phone": "+40700000001",
+    "address": {
+      "street": "Strada Exemplului nr. 10, ap. 4",
+      "city": "București",
+      "county": "Sector 1",
+      "postalCode": "010001"
+    },
+    "passwordSalt": "CaepklQ01R+ZeDiuAVNnrQ==",
+    "passwordHash": "WzeezkxldvTeMVLxqF5VepqXWislYfrHC/Q9PQb6eOI=",
+    "signedIn": true,
+    "settings": {
+      "language": "ro",
+      "viewingMode": "auto",
+      "quality": "auto",
+      "defaultCamera": "golden",
+      "fovDeg": 75,
+      "gyroSensitivity": 1.0,
+      "reduceMotion": false,
+      "defaultMix": 0.3,
+      "spatialAudio": true,
+      "autoHype": true,
+      "hypeSensitivity": "medium",
+      "haptics": true,
+      "aftermovieClipSec": 8,
+      "notifyConcertStart": true,
+      "marketingConsent": false
+    }
+  },
+  {
+    "id": "usr_maria",
+    "username": "maria.p",
+    "email": "maria.popa@example.com",
+    "firstName": "Maria",
+    "lastName": "Popa",
+    "phone": "+40700000002",
+    "address": {
+      "street": "Strada Exemplului nr. 22",
+      "city": "Cluj-Napoca",
+      "county": "Cluj",
+      "postalCode": "400001"
+    },
+    "passwordSalt": "mjAKHGNMJ0YmJhOW2NDb/w==",
+    "passwordHash": "MU6H2IIUSZA9Wsn3s8eUHqpVcwlNKZWvWzlL1R7dARs=",
+    "signedIn": false,
+    "settings": {
+      "language": "ro",
+      "viewingMode": "gyro",
+      "quality": "auto",
+      "defaultCamera": "stage",
+      "fovDeg": 75,
+      "gyroSensitivity": 1.0,
+      "reduceMotion": false,
+      "defaultMix": 0.3,
+      "spatialAudio": true,
+      "autoHype": true,
+      "hypeSensitivity": "medium",
+      "haptics": true,
+      "aftermovieClipSec": 8,
+      "notifyConcertStart": true,
+      "marketingConsent": false
+    }
+  }
+]

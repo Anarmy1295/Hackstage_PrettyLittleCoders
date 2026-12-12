@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mirrors ui/theme/Color.kt and webxr/css/tokens.css -->
+<resources>
+    <color name="sona_bg">#0F172A</color>
+    <color name="sona_cyan">#21FAFF</color>
+    <color name="sona_mint">#9EEFE5</color>
+    <color name="sona_pink">#DF74B5</color>
+    <color name="sona_white">#FAFBFD</color>
+    <color name="sona_splash_bg">@color/sona_bg</color>
+</resources>

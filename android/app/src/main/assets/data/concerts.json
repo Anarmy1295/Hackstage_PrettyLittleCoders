@@ -1,0 +1,186 @@
+[
+  {
+    "id": "cnc_neon_nights_main",
+    "title": "NEON NIGHTS — MAIN STAGE",
+    "artist": "Luna Electrică",
+    "genre": "Electronic",
+    "venue": "Arena Națională",
+    "city": "București",
+    "startsAt": "2026-12-12T21:00:00+02:00",
+    "status": "live",
+    "cardVisual": "pulse-rings",
+    "accent": "cyan",
+    "cameras": [
+      {
+        "id": "stage",
+        "label": "ON STAGE",
+        "tileIndex": 0,
+        "stageYawDeg": 0,
+        "stagePitchDeg": 0,
+        "defaultMix": 0.15
+      },
+      {
+        "id": "golden",
+        "label": "GOLDEN CIRCLE",
+        "tileIndex": 1,
+        "stageYawDeg": 0,
+        "stagePitchDeg": 8,
+        "defaultMix": 0.4
+      },
+      {
+        "id": "crane",
+        "label": "CRANE",
+        "tileIndex": 2,
+        "stageYawDeg": 0,
+        "stagePitchDeg": -25,
+        "defaultMix": 0.6
+      }
+    ],
+    "media": {
+      "durationSec": 120,
+      "videoFull": "cnc_neon_nights_main/cams_full.mp4",
+      "videoLite": "cnc_neon_nights_main/cams_lite.mp4",
+      "stageAudio": "cnc_neon_nights_main/stage.m4a",
+      "crowdAudio": "cnc_neon_nights_main/crowd.m4a",
+      "peaks": "cnc_neon_nights_main/peaks.json"
+    }
+  },
+  {
+    "id": "cnc_carpathian_echo",
+    "title": "CARPATHIAN ECHO",
+    "artist": "Vântul de Nord",
+    "genre": "Rock alternativ",
+    "venue": "BT Arena",
+    "city": "Cluj-Napoca",
+    "startsAt": "2027-02-20T20:00:00+02:00",
+    "status": "upcoming",
+    "cardVisual": "laser-sweep",
+    "accent": "pink",
+    "cameras": [
+      {
+        "id": "stage",
+        "label": "ON STAGE",
+        "tileIndex": 0,
+        "stageYawDeg": 0,
+        "stagePitchDeg": 0,
+        "defaultMix": 0.15
+      },
+      {
+        "id": "golden",
+        "label": "GOLDEN CIRCLE",
+        "tileIndex": 1,
+        "stageYawDeg": 0,
+        "stagePitchDeg": 8,
+        "defaultMix": 0.4
+      },
+      {
+        "id": "crane",
+        "label": "CRANE",
+        "tileIndex": 2,
+        "stageYawDeg": 0,
+        "stagePitchDeg": -25,
+        "defaultMix": 0.6
+      }
+    ],
+    "media": {
+      "durationSec": 120,
+      "videoFull": "cnc_neon_nights_main/cams_full.mp4",
+      "videoLite": "cnc_neon_nights_main/cams_lite.mp4",
+      "stageAudio": "cnc_neon_nights_main/stage.m4a",
+      "crowdAudio": "cnc_neon_nights_main/crowd.m4a",
+      "peaks": "cnc_neon_nights_main/peaks.json"
+    }
+  },
+  {
+    "id": "cnc_marea_de_sunet",
+    "title": "MAREA DE SUNET",
+    "artist": "Val & Orizont",
+    "genre": "Indie pop",
+    "venue": "Plaja Modern",
+    "city": "Constanța",
+    "startsAt": "2026-08-15T21:30:00+03:00",
+    "status": "ended",
+    "cardVisual": "particles",
+    "accent": "mint",
+    "cameras": [
+      {
+        "id": "stage",
+        "label": "ON STAGE",
+        "tileIndex": 0,
+        "stageYawDeg": 0,
+        "stagePitchDeg": 0,
+        "defaultMix": 0.15
+      },
+      {
+        "id": "golden",
+        "label": "GOLDEN CIRCLE",
+        "tileIndex": 1,
+        "stageYawDeg": 0,
+        "stagePitchDeg": 8,
+        "defaultMix": 0.4
+      },
+      {
+        "id": "crane",
+        "label": "CRANE",
+        "tileIndex": 2,
+        "stageYawDeg": 0,
+        "stagePitchDeg": -25,
+        "defaultMix": 0.6
+      }
+    ],
+    "media": {
+      "durationSec": 120,
+      "videoFull": "cnc_neon_nights_main/cams_full.mp4",
+      "videoLite": "cnc_neon_nights_main/cams_lite.mp4",
+      "stageAudio": "cnc_neon_nights_main/stage.m4a",
+      "crowdAudio": "cnc_neon_nights_main/crowd.m4a",
+      "peaks": "cnc_neon_nights_main/peaks.json"
+    }
+  },
+  {
+    "id": "cnc_simfonia_digitala",
+    "title": "SIMFONIA DIGITALĂ",
+    "artist": "Orchestra Binară",
+    "genre": "Orchestral electronic",
+    "venue": "Sala Palatului",
+    "city": "București",
+    "startsAt": "2027-03-14T19:30:00+02:00",
+    "status": "upcoming",
+    "cardVisual": "equalizer",
+    "accent": "mint",
+    "cameras": [
+      {
+        "id": "stage",
+        "label": "ON STAGE",
+        "tileIndex": 0,
+        "stageYawDeg": 0,
+        "stagePitchDeg": 0,
+        "defaultMix": 0.15
+      },
+      {
+        "id": "golden",
+        "label": "GOLDEN CIRCLE",
+        "tileIndex": 1,
+        "stageYawDeg": 0,
+        "stagePitchDeg": 8,
+        "defaultMix": 0.4
+      },
+      {
+        "id": "crane",
+        "label": "CRANE",
+        "tileIndex": 2,
+        "stageYawDeg": 0,
+        "stagePitchDeg": -25,
+        "defaultMix": 0.6
+      }
+    ],
+    "media": {
+      "durationSec": 120,
+      "videoFull": "cnc_neon_nights_main/cams_full.mp4",
+      "videoLite": "cnc_neon_nights_main/cams_lite.mp4",
+      "stageAudio": "cnc_neon_nights_main/stage.m4a",
+      "crowdAudio": "cnc_neon_nights_main/crowd.m4a",
+      "peaks": "cnc_neon_nights_main/peaks.json"
+    }
+  }
+]

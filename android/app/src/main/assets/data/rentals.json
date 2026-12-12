@@ -1,0 +1,60 @@
+[
+  {
+    "id": "rnt_seed_1",
+    "userId": "usr_demo",
+    "concertId": "cnc_marea_de_sunet",
+    "lockerId": "ebx_cta_001",
+    "status": "deposit_released",
+    "contact": {
+      "firstName": "Andrei",
+      "lastName": "Ionescu",
+      "email": "andrei.ionescu@example.com",
+      "phone": "+40700000001"
+    },
+    "hygieneKit": true,
+    "tryBeforeYouBuy": false,
+    "price": {
+      "netRon": 151.24,
+      "vatRon": 31.76,
+      "grossRon": 183.0,
+      "vatRate": 0.21,
+      "depositRon": 800.0
+    },
+    "pickupCode": "204816",
+    "pickupFrom": "2026-08-14T10:00:00+03:00",
+    "returnBy": "2026-08-17T20:00:00+03:00",
+    "consents": [
+      {
+        "doc": "terms",
+        "version": "2026-08-01",
+        "accepted": true,
+        "at": "2026-08-12T17:30:00+03:00"
+      },
+      {
+        "doc": "rental_policy",
+        "version": "2026-08-01",
+        "accepted": true,
+        "at": "2026-08-12T17:30:00+03:00"
+      },
+      {
+        "doc": "privacy_notice",
+        "version": "2026-08-01",
+        "accepted": true,
+        "at": "2026-08-12T17:30:00+03:00"
+      },
+      {
+        "doc": "age_18",
+        "version": "2026-08-01",
+        "accepted": true,
+        "at": "2026-08-12T17:30:00+03:00"
+      },
+      {
+        "doc": "marketing",
+        "version": "2026-08-01",
+        "accepted": false,
+        "at": "2026-08-12T17:30:00+03:00"
+      }
+    ],
+    "createdAt": "2026-08-12T17:30:00+03:00"
+  }
+]
