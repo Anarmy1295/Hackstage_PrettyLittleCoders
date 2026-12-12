@@ -21,7 +21,7 @@ The repo holds a starter for the whole flow, so Phase 1 is mostly about making i
 | Aftermovie renderer | Written | 2 moments → 16 s clip in about 3 s, with synthetic footage |
 | Full Gradle build and APK | Works | Debug APK built and installed |
 | Demucs stem separation | Script written | **Never run** (the other steps of the script were) |
-| Real concert footage | **Missing** | The player shows a synthetic "DEMO SIGNAL" until it arrives |
+| Concert media | Computer-generated 360° concert, 2 min, 3 cameras | `make_demo_concert.py`; real footage can replace it with the same file names |
 
 ---
 
@@ -106,7 +106,8 @@ backend/                                    [Claudia]
 ├─ app/main.py                              API and job queue
 ├─ app/render.py                            FFmpeg v360 renderer
 ├─ scripts/prepare_media.sh                 footage + master audio → all media files
-├─ scripts/make_test_media.sh               synthetic media with the same layout
+├─ scripts/make_demo_concert.py             computer-generated 360° concert (scene: demo_concert/)
+├─ scripts/make_test_media.sh               plain test pattern with the same layout
 ├─ scripts/v360_still.sh  envelope.py       yaw/pitch check; peaks for automatic HYPE
 ├─ fonts/                                   fonts for the watermark
 └─ media/<concert_id>/  demo/  out/         not in Git

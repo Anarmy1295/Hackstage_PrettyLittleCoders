@@ -49,9 +49,12 @@ Media files are not in Git. Create them, or copy them from a teammate by USB, th
 
 ```bash
 cd backend
-bash scripts/make_test_media.sh                                         # synthetic, about a minute
+# Computer-generated 360° concert, what the demo uses. Needs Chrome and a graphics card, about 12 minutes
+.venv/Scripts/python scripts/make_demo_concert.py
+
+bash scripts/make_test_media.sh                                         # plain test pattern, about a minute
 pip install -r requirements-media.txt                                   # Demucs, large download
 bash scripts/prepare_media.sh stage.mp4 golden.mp4 crane.mp4 master.wav # real 360° footage
 ```
 
-Both scripts write to `backend/media/` and to the app's `assets/media/`.
+The scripts write to `backend/media/` and to the app's `assets/media/`.

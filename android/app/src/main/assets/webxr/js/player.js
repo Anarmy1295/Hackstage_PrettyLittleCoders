@@ -10,6 +10,8 @@ import { DemoVideo } from './demo-signal.js';
 
 const TELEPORT_MS = 450;
 const FADE_MS = 250;
+// Portrait screens are narrow: a taller view (75 -> 100°) matches the Aftermovie framing
+const PORTRAIT_EXTRA_FOV = 25;
 const easeInOut = (x) => x * x * (3 - 2 * x);
 
 export class Player {
@@ -129,7 +131,7 @@ export class Player {
     if (gentle) {
       this.material.color.setScalar(1 - strength);
     } else {
-      this.camera.fov = this.fov + 30 * strength;
+      this.camera.fov = this.#baseFov() + 30 * strength;
       this.flash.style.opacity = strength * 0.8;
     }
     if (p === 1) this.teleport = null;
@@ -153,8 +155,13 @@ export class Player {
     return {
       yaw: MathUtils.euclideanModulo(-MathUtils.radToDeg(e.y) + 180, 360) - 180,
       pitch: MathUtils.radToDeg(e.x),
-      fov: this.fov,
+      fov: this.#baseFov(),
     };
+  }
+
+  /** Vertical field of view for the current screen shape. */
+  #baseFov() {
+    return this.camera.aspect < 1 ? this.fov + PORTRAIT_EXTRA_FOV : this.fov;
   }
 
   async #enableXr(onSelect) {
@@ -171,7 +178,7 @@ export class Player {
     const inXr = this.renderer.xr.isPresenting;
     if (!inXr) this.look.update();
 
-    this.camera.fov = this.fov;
+    this.camera.fov = this.#baseFov();
     if (this.teleport) this.#animateTeleport();
     if (!inXr) this.camera.updateProjectionMatrix();
 

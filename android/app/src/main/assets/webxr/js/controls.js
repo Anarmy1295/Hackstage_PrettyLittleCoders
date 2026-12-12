@@ -17,7 +17,9 @@ export class LookControls {
     this.needsRecenter = true;
     this.#listenToPointer(element, onTap);
     addEventListener('deviceorientation', (e) => {
-      if (e.alpha !== null) this.device = e; // laptops send one event with null angles
+      // Laptops send one event with null angles. Android leaves out beta when the phone is exactly
+      // vertical: keep the last complete reading instead of treating the gap as 0°.
+      if (e.alpha !== null && e.beta !== null && e.gamma !== null) this.device = e;
     });
   }
 
