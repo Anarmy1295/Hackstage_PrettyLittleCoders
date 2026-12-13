@@ -104,9 +104,31 @@ await document.fonts.ready;
 const logo = await new THREE.TextureLoader().loadAsync('/android/app/src/main/res/drawable-nodpi/sona_logo.webp');
 logo.colorSpace = THREE.SRGBColorSpace;
 logo.anisotropy = 8;
-const concert = new ConcertScene(logo);
 
-function drawFrame(t) {
+// Optional performance clip: make_demo_concert.py writes its frames and timeline into backend/work/clip
+let clip = null;
+if (params.has('clip')) {
+  clip = await (await fetch('/backend/work/clip/timeline.json')).json();
+  clip.texture = new THREE.Texture();
+  clip.texture.colorSpace = THREE.SRGBColorSpace;
+  clip.texture.flipY = false;
+  clip.texture.anisotropy = 8;
+  clip.texture.generateMipmaps = true;
+  clip.texture.minFilter = THREE.LinearMipmapLinearFilter;
+  clip.load = async (t) => {
+    const index = Math.min(Math.round(t * clip.fps), clip.frames - 1) + 1;
+    const response = await fetch(`/backend/work/clip/${String(index).padStart(5, '0')}.jpg`);
+    if (!response.ok) throw new Error(`Clip frame ${index} is missing`);
+    clip.texture.image?.close();
+    clip.texture.image = await createImageBitmap(await response.blob(), { imageOrientation: 'flipY' });
+    clip.texture.needsUpdate = true;
+  };
+  await clip.load(0);
+}
+const concert = new ConcertScene(logo, clip);
+
+async function drawFrame(t) {
+  await clip?.load(t);
   concert.update(t);
   compose.uniforms.uTime.value = t;
   CAMERAS.forEach((camera, index) => {
@@ -130,7 +152,7 @@ function drawFrame(t) {
 }
 
 async function still(t) {
-  drawFrame(t);
+  await drawFrame(t);
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
   await post(`/still?t=${t}`, blob);
 }
@@ -143,7 +165,7 @@ async function video() {
     error(e) { failed = e; },
   });
   const config = {
-    codec: 'avc1.640033', width: W, height: H * TILES, framerate: FPS, bitrate: 45_000_000,
+    codec: 'avc1.640033', width: W, height: H * TILES, framerate: FPS, bitrate: 200_000_000, bitrateMode: 'constant', // only an intermediate: confetti needs a lot
     avc: { format: 'annexb' }, hardwareAcceleration: 'prefer-hardware',
   };
   if (!(await VideoEncoder.isConfigSupported(config)).supported) config.hardwareAcceleration = 'prefer-software';
@@ -153,7 +175,7 @@ async function video() {
   const total = SECONDS * FPS;
   const startedAt = performance.now();
   for (let i = 0; i < total; i++) {
-    drawFrame(i / FPS);
+    await drawFrame(i / FPS);
     const frame = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
     encoder.encode(frame, { keyFrame: i % FPS === 0 });
     frame.close();

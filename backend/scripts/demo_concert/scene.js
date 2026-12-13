@@ -105,12 +105,14 @@ function personGeometry(detail) {
 }
 
 export class ConcertScene {
-  constructor(logoTexture) {
+  /** clip: optional {texture, aspect, fps, drops, energy[], song[]}, a performance for the LED screens. */
+  constructor(logoTexture, clip = null) {
+    this.clip = clip;
     this.scene = new THREE.Scene();
     this.rand = random(2026);
     this.u = {
       uTime: { value: 0 }, uBeat: { value: 0 }, uEnergy: { value: 0 }, uPhones: { value: 0 },
-      uFlash: { value: 0 }, uSinceDrop: { value: 99 },
+      uSong: { value: 0 }, uFlash: { value: 0 }, uSinceDrop: { value: 99 },
       uColorA: { value: new THREE.Color() }, uColorB: { value: new THREE.Color() },
     };
     this.palette = [
@@ -292,12 +294,54 @@ export class ConcertScene {
       mesh.rotation.y = turn;
       this.scene.add(mesh);
     };
-    panel(26, 9.6, 0, 8, -13, 0, 0);
-    panel(8, 10, -24, 8, -5, 0.45, 1);
-    panel(8, 10, 24, 8, -5, -0.45, 1);
+    if (this.clip) {
+      this.#clipScreens(black);
+    } else {
+      panel(26, 9.6, 0, 8, -13, 0, 0);
+      panel(8, 10, -24, 8, -5, 0.45, 1);
+      panel(8, 10, 24, 8, -5, -0.45, 1);
+    }
     panel(6, 1.15, 0, 3.55, -5.75, 0, 2);
     panel(34, 0.5, 0, 1.6, 0.02, 0, 2);
     this.#box(6, 1.15, 1.1, 0, 3.55, -6.32, black);
+  }
+
+  /** The performance on the LED walls, on two screens that face the stage and on the floor monitors. */
+  #clipScreens(black) {
+    const { texture, aspect } = this.clip;
+    const wall = (w, h, x, y, z, turn, tilt = 0) => {
+      const ratio = (w / h) / aspect; // fill the screen, crop what is left over
+      const material = this.#shader({
+        uniforms: {
+          uClip: { value: texture }, uLeds: { value: new THREE.Vector2(w, h).multiplyScalar(14) },
+          uCrop: { value: new THREE.Vector2(Math.min(1, ratio), Math.min(1, 1 / ratio)) },
+        },
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: /* glsl */`
+          uniform sampler2D uClip; uniform vec2 uCrop, uLeds; uniform float uFlash; varying vec2 vUv;
+          void main() {
+            vec3 c = texture2D(uClip, (vUv - 0.5) * uCrop + 0.5).rgb;
+            c *= 1.35 / (1.0 + 1.1 * max(c.r, max(c.g, c.b))); // white shots must not blind, dark ones stay visible
+            vec2 led = fract(vUv * uLeds) - 0.5;
+            float near = smoothstep(14.0, 5.0, 1.0 / max(gl_FragCoord.w, 0.001)); // LED dots only close up
+            c *= 1.0 - 0.35 * near * smoothstep(0.1, 0.5, dot(led, led) * 2.0);
+            gl_FragColor = vec4(c * (1.0 + 0.2 * uFlash), 1.0);
+          }`,
+      });
+      const group = new THREE.Group();
+      group.add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), material));
+      const back = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, h + 0.3, 0.25), black);
+      back.position.z = -0.14;
+      group.add(back);
+      group.rotation.set(tilt, turn, 0, 'YXZ');
+      group.position.set(x, y, z);
+      this.scene.add(group);
+    };
+    wall(24, 13.5, 0, 9.2, -13, 0);
+    wall(8, 10, -24, 8, -5, 0.45);
+    wall(8, 10, 24, 8, -5, -0.45);
+    for (const x of [-15, 15]) wall(14, 7.9, x, 13, 40, Math.PI + Math.sign(x) * 0.3, 0.12);
+    for (const x of [-8.5, 8.5]) wall(1.9, 1.07, x, 2.5, -0.9, Math.PI - Math.sign(x) * 0.5, -0.5);
   }
 
   // ---------- People ----------
@@ -308,18 +352,18 @@ export class ConcertScene {
       defines: isBand ? { BAND: 1 } : {},
       vertexShader: /* glsl */`
         attribute float aArm, aTint; attribute vec4 aSeed; // random, phase, arms-up threshold, shirt
-        uniform float uTime, uEnergy, uBeat, uPhones;
+        uniform float uSong, uEnergy, uBeat, uPhones;
         varying vec3 vPos; varying vec3 vNormal2; varying float vShirt; varying float vTint; varying vec3 vLocal;
         void main() {
           vec3 p = position, n = normal;
           float phase = aSeed.y * 0.22;
-          float bounce = abs(sin(3.14159 * (uTime * 2.0 + phase)));
+          float bounce = abs(sin(3.14159 * (uSong * 2.0 + phase)));
           #ifdef BAND
-            float lift = aSeed.z + 0.25 * sin(uTime * 6.283 + aSeed.y * 6.0);
+            float lift = aSeed.z + 0.25 * sin(uSong * 6.283 + aSeed.y * 6.0);
             float hop = bounce * 0.05 * uEnergy;
           #else
             float up = smoothstep(aSeed.z - 0.1, aSeed.z + 0.1, uEnergy + uPhones * 0.45);
-            float wave = uPhones * sin(uTime * 3.14159 + aSeed.y);
+            float wave = uPhones * sin(uSong * 3.14159 + aSeed.y);
             float lift = mix(2.75, 0.22 + 0.35 * bounce * uEnergy, up);      // angle from straight up
             float hop = bounce * uEnergy * uEnergy * (0.1 + 0.28 * aSeed.x);
           #endif
@@ -333,7 +377,7 @@ export class ConcertScene {
           }
           p.y += hop;
           #ifndef BAND
-            p.x += p.y * 0.06 * (wave + sin(uTime * 3.14159 + aSeed.y * 6.28) * 0.5);
+            p.x += p.y * 0.06 * (wave + sin(uSong * 3.14159 + aSeed.y * 6.28) * 0.5);
           #endif
           vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.0);
           vPos = w.xyz; vNormal2 = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * n);
@@ -431,14 +475,16 @@ export class ConcertScene {
 
   #band() {
     const facing = Math.PI; // towards the crowd (+Z)
-    this.#instances(personGeometry(16), this.#people(true), [
+    const people = [
       { at: [0, 2, 1.6], turn: facing, scale: 1.04, seed: [0.2, 0.1, 1.1, 0.9] },         // singer
       { at: [-6.5, 2, -2.4], turn: facing - 0.35, scale: 1.05, seed: [0.5, 0.5, 2.1, 0.3] }, // guitar
       { at: [6.5, 2, -2.4], turn: facing + 0.35, scale: 1.03, seed: [0.8, 0.8, 2.1, 0.8] },  // bass
       { at: [0, 3, -7.3], turn: facing, scale: 1.05, seed: [0.1, 0.3, 1.7, 0.2] },        // DJ
-    ]);
+    ];
+    // With a clip the performer is on the screens, so only the DJ stands on the stage
+    this.#instances(personGeometry(16), this.#people(true), this.clip ? people.slice(3) : people);
     const gloss = this.#surface(0.3, 0.5);
-    for (const x of [-6.5, 6.5]) {
+    for (const x of this.clip ? [] : [-6.5, 6.5]) {
       const guitar = new THREE.Group();
       guitar.add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.08), gloss));
       const neck = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.06, 0.05), gloss);
@@ -448,7 +494,7 @@ export class ConcertScene {
       guitar.rotation.z = 0.35;
       this.scene.add(guitar);
     }
-    this.#box(0.04, 1.5, 0.04, 0, 2.75, 2.05, gloss); // microphone stand
+    if (!this.clip) this.#box(0.04, 1.5, 0.04, 0, 2.75, 2.05, gloss); // microphone stand
     for (const x of [-2.2, 0, 2.2]) this.#box(0.9, 0.08, 0.55, x * 0.55, 4.16, -6.35, gloss); // decks
     for (const x of [-11, 11]) for (let i = 0; i < 3; i++) this.#box(1.3, 1.1, 0.7, x + i * 1.4 * Math.sign(x) * 0.8, 2.56, -5.5, gloss);
   }
@@ -593,18 +639,22 @@ export class ConcertScene {
   // ---------- Animation ----------
 
   update(t) {
-    const { u } = this;
-    const energy = section(t, 1);
-    const beat = (t / BEAT) % 1;
-    const sinceDrop = Math.min(...DROPS.map((d) => (t >= d ? t - d : 99)));
-    const toDrop = Math.min(...DROPS.map((d) => (t < d ? d - t : 99)));
+    const { u, clip } = this;
+    const frame = clip && Math.min(Math.round(t * clip.fps), clip.song.length - 1);
+    const song = clip ? clip.song[frame] : t; // half a second per beat
+    const energy = clip ? clip.energy[frame] : section(t, 1);
+    const drops = clip ? clip.drops : DROPS;
+    const beat = (((song / BEAT) % 1) + 1) % 1;
+    const sinceDrop = Math.min(...drops.map((d) => (t >= d ? t - d : 99)));
+    const toDrop = Math.min(...drops.map((d) => (t < d ? d - t : 99)));
     const build = toDrop < 4 ? 1 - toDrop / 4 : 0;
     const strobe = toDrop < 1.5 ? (Math.floor(t * 12) % 2) * 0.12 : 0; // gentle: photosensitive viewers
 
     u.uTime.value = t;
+    u.uSong.value = song;
     u.uEnergy.value = energy + build * 0.2;
     u.uBeat.value = Math.exp(-beat * 4.5) * (0.35 + 0.65 * energy);
-    u.uPhones.value = section(t, 2);
+    u.uPhones.value = clip ? 0.35 * smoothstep(1 - energy, 0.2, 0.7) : section(t, 2);
     u.uSinceDrop.value = sinceDrop;
     u.uFlash.value = sinceDrop < 1 ? Math.exp(-sinceDrop * 5) * 0.8 : strobe;
 
@@ -615,15 +665,15 @@ export class ConcertScene {
     u.uColorA.value.copy(this.palette[index][0]).lerp(next[0], mix);
     u.uColorB.value.copy(this.palette[index][1]).lerp(next[1], mix);
 
-    this.#moveLights(t, energy, build, u.uBeat.value);
+    this.#moveLights(t, song, energy, build, u.uBeat.value);
   }
 
-  #moveLights(t, energy, build, beat) {
+  #moveLights(t, song, energy, build, beat) {
     const { u } = this;
     const dummy = new THREE.Object3D();
     const down = new THREE.Vector3(0, -1, 0);
     const direction = new THREE.Vector3();
-    const speed = 0.45 + energy * 0.35; // constant inside a section, see phase below
+    const speed = this.clip ? 0.6 : 0.45 + energy * 0.35; // must not change gradually: it multiplies t
     const phase = t * 0.8;
     this.fixtures.forEach((f, n) => {
       const side = f.i % 2 ? 1 : -1;
@@ -643,11 +693,12 @@ export class ConcertScene {
       this.beams.setMatrixAt(n, dummy.matrix);
 
       // Chases in the drops, slow breathing in the quiet parts
-      const chase = Math.floor(t / BEAT + f.i) % 2 ? 1 : 0.45;
+      const chase = Math.abs(Math.floor(song / BEAT + f.i)) % 2 ? 1 : 0.45;
       const breathe = 0.6 + 0.4 * Math.sin(t * speed + f.i * 0.9);
       const level = lerp(breathe * 0.4, chase * (0.75 + 0.6 * beat), smoothstep(energy, 0.3, 0.9)) + build * 0.35 * (f.group === 0 ? 1 : 0);
+      const clear = this.clip && f.group === 1 && Math.abs(f.at[0]) < 12.5 ? 0.12 : 1; // keep the main screen readable
       const color = (f.i + f.group) % 2 ? u.uColorA.value : u.uColorB.value;
-      this.beamLight.setXYZW(n, color.r, color.g, color.b, level * (f.group === 2 ? 0.55 : 1));
+      this.beamLight.setXYZW(n, color.r, color.g, color.b, level * clear * (f.group === 2 ? 0.55 : 1));
     });
     this.beams.instanceMatrix.needsUpdate = true;
     this.beamLight.needsUpdate = true;
@@ -658,7 +709,7 @@ export class ConcertScene {
       const fan = Math.floor(i / 9), k = (i % 9) / 8 - 0.5;
       const open = 0.7 + 0.5 * Math.sin(t * 1.6 + fan * 2);
       direction.set(k * 2 * open + 0.25 * Math.sin(t * 0.9 + fan), 0.12 + 0.16 * Math.sin(t * 1.3 + fan * 1.7) + Math.abs(k) * 0.15, 1).normalize();
-      dummy.position.set((fan - 1) * 12, 4.6, -10.5);
+      dummy.position.set((fan - 1) * (this.clip ? 14 : 12), this.clip && fan === 1 ? 16.5 : 4.6, -10.5);
       dummy.quaternion.setFromUnitVectors(down, direction);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();

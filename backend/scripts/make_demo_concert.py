@@ -5,8 +5,11 @@ Usage, from the repository root (needs Chrome or Edge and a graphics card, about
     backend/.venv/Scripts/python backend/scripts/make_demo_concert.py
     ... --stills 5,21,74     only draw test frames into backend/work/
     ... --audio-only         only make the sound
+    ... --clip show.mp4 --start 1:30   play a real performance on the screens of the arena
+    ... --restore            put the generated concert back after --clip
 
-Everything is original: no real footage, people or music. Chrome renders demo_concert/ with
+Without --clip everything is original: no real footage, people or music. With --clip, use only
+footage you have permission for; its sound becomes the stage track and drives lights and crowd. Chrome renders demo_concert/ with
 WebGL and streams the result here; FFmpeg writes the same files as prepare_media.sh.
 """
 import argparse
@@ -25,11 +28,16 @@ from pathlib import Path
 import imageio_ffmpeg
 import numpy as np
 
+from clip_timeline import analyse
+
 REPO = Path(__file__).resolve().parents[2]
 BACKEND = REPO / "backend"
 WORK = BACKEND / "work"
 CONCERT = "cnc_neon_nights_main"
 OUT = BACKEND / "media" / CONCERT
+BACKUP = BACKEND / "media" / "generated_backup"
+CLIP = WORK / "clip"
+FILES = ("cams_full.mp4", "cams_lite.mp4", "stage.m4a", "crowd.m4a", "peaks.json")
 APP_OUT = REPO / "android/app/src/main/assets/media" / CONCERT
 FFMPEG = os.environ.get("FFMPEG") or shutil.which("ffmpeg") or imageio_ffmpeg.get_ffmpeg_exe()
 
@@ -180,12 +188,17 @@ def make_stage() -> np.ndarray:
     return np.tanh(mix * level[:, None] * 0.9) * 0.85
 
 
-def make_crowd() -> np.ndarray:
+def make_crowd(timeline: dict | None = None) -> np.ndarray:
     out = np.zeros((N, 2))
     excitement = envelope([
         (0, 0.4), (10, 0.3), (16, 0.45), (19.5, 0.8), (20.3, 1), (25, 0.65), (36, 0.5), (38, 0.65), (44, 0.35), (51, 0.8), (52.3, 1), (57, 0.65),
         (68, 0.7), (71, 0.5), (80, 0.4), (87, 0.85), (88.3, 1), (94, 0.7), (111, 0.75), (114, 0.9), (120, 0.4),
     ])
+    if timeline:  # follow the clip, and cheer at its biggest moments
+        frames = np.arange(len(timeline["energy"])) / timeline["fps"]
+        excitement = 0.25 + 0.35 * np.interp(np.arange(N) / RATE, frames, timeline["energy"])
+        for drop in timeline["drops"]:
+            excitement = np.maximum(excitement, envelope([(drop - 1, 0), (drop + 0.4, 1), (drop + 2, 0.95), (drop + 6, 0)]))
     for c in (0, 1):
         noise = rng.normal(size=N)
         # Formants of thousands of "ooo" and "aaa"
@@ -213,7 +226,7 @@ def make_crowd() -> np.ndarray:
             sound = voice(rng.uniform(180, 480), rng.uniform(0.5, 1.6), rng.uniform(0.05, 0.35), rng.uniform(650, 1100)) * 0.22
         add(out, np.stack([sound * (1 - pan), sound * pan], axis=1), at, 0.16 * power)
 
-    for start, end in ((4, 12), (36, 44), (68, 84), (112, 119)):  # clapping on 2 and 4
+    for start, end in () if timeline else ((4, 12), (36, 44), (68, 84), (112, 119)):  # clapping on 2 and 4
         for beat in range(int(start / BEAT), int(end / BEAT)):
             if beat % 2 == 0:
                 continue
@@ -223,7 +236,7 @@ def make_crowd() -> np.ndarray:
                 pan = rng.random()
                 add(out, np.stack([clap * (1 - pan), clap * pan], axis=1), beat * BEAT + abs(rng.normal(0, 0.025)), 0.1)
 
-    for bar in range(34, 42):  # everybody sings the hook in the quiet part
+    for bar in () if timeline else range(34, 42):  # everybody sings the hook in the quiet part
         notes = HOOK_END if bar % 4 == 3 else HOOK
         for i, (beat, note) in enumerate(notes):
             length = ((notes[i + 1][0] if i + 1 < len(notes) else 4) - beat) * BEAT
@@ -247,14 +260,51 @@ def write_wav(path: Path, samples: np.ndarray) -> None:
         file.writeframes((np.clip(samples, -1, 1) * 32767).astype("<i2").tobytes())
 
 
-def make_audio() -> None:
-    for name, make in (("stage", make_stage), ("crowd", make_crowd)):
+def seconds_of(text: str) -> float:
+    """'95', '1:35' or '0:01:35'."""
+    total = 0.0
+    for part in text.split(":"):
+        total = total * 60 + float(part)
+    return total
+
+
+def prepare_clip(source: Path, start: float) -> tuple[np.ndarray, dict]:
+    """Cuts 120 s (a shorter clip repeats) into sound, video frames and a timeline for the show."""
+    print(f"Cutting {source.name}", flush=True)
+    shutil.rmtree(CLIP, ignore_errors=True)
+    CLIP.mkdir(parents=True)
+    cut = WORK / "clip_cut.mkv"
+    subprocess.run([FFMPEG, "-v", "error", "-y", "-ss", str(start), "-i", str(source), "-map", "0:v:0", "-map", "0:a:0", "-t", str(SECONDS),
+                    "-vf", "scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,fps=30", "-c:v", "libx264", "-preset", "veryfast",
+                    "-crf", "16", "-c:a", "pcm_s16le", "-ar", str(RATE), "-ac", "2", str(cut)], check=True)
+    loop = [FFMPEG, "-v", "error", "-y", "-stream_loop", "-1", "-i", str(cut)]
+    raw = subprocess.run([*loop, "-map", "0:a", "-t", str(SECONDS), "-f", "s16le", "-"], check=True, stdout=subprocess.PIPE).stdout
+    subprocess.run([*loop, "-map", "0:v", "-frames:v", str(SECONDS * 30), "-q:v", "3", str(CLIP / "%05d.jpg")], check=True)
+    cut.unlink()
+    frames = len(list(CLIP.glob("*.jpg")))
+    sound = np.frombuffer(raw, "<i2").reshape(-1, 2) / 32768
+    if frames < 30 or not len(sound) or np.abs(sound).max() < 0.001:
+        raise SystemExit("The clip needs both picture and sound after the start time")
+    sound = np.pad(sound, ((0, max(0, N - len(sound))), (0, 0)))[:N]
+    sound = sound / np.abs(sound).max() * 0.9
+    fade = int(0.05 * RATE)  # no click where the concert loops
+    sound[:fade] *= np.linspace(0, 1, fade)[:, None]
+    sound[-fade:] *= np.linspace(1, 0, fade)[:, None]
+    timeline = {"fps": 30, "frames": frames, "aspect": 16 / 9, **analyse(sound, 30)}
+    (CLIP / "timeline.json").write_text(json.dumps(timeline), encoding="utf-8")
+    print(f"  {timeline['bpm']} BPM, biggest moments at {timeline['drops']} s", flush=True)
+    return sound, timeline
+
+
+def make_audio(clip: tuple[np.ndarray, dict] | None = None) -> None:
+    tracks = (("stage", lambda: clip[0]), ("crowd", lambda: make_crowd(clip[1]))) if clip else (("stage", make_stage), ("crowd", make_crowd))
+    for name, make in tracks:
         print(f"Composing {name}", flush=True)
         path = WORK / f"{name}.wav"
         write_wav(path, make())
         subprocess.run([FFMPEG, "-v", "error", "-y", "-i", str(path), "-c:a", "aac", "-b:a", "160k", str(OUT / f"{name}.m4a")], check=True)
         path.unlink()
-    peaks = [{"t": drop + 0.5, "level": 1.0} for drop in DROPS]  # known from the score
+    peaks = [{"t": drop + 0.5, "level": 1.0} for drop in (clip[1]["drops"] if clip else DROPS)]
     (OUT / "peaks.json").write_text(json.dumps(peaks, indent=2) + "\n", encoding="utf-8")
 
 
@@ -339,7 +389,7 @@ def render(query: str) -> None:
         raise SystemExit(Handler.error)
 
 
-def make_video(seconds: int) -> None:
+def make_video(seconds: int, query: str = "") -> None:
     x264 = ["-c:v", "libx264", "-preset", "medium", "-g", "30", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an"]
     full, lite = OUT / "cams_full.new.mp4", OUT / "cams_lite.new.mp4"
     Handler.encoder = subprocess.Popen([
@@ -349,7 +399,7 @@ def make_video(seconds: int) -> None:
         "-map", "[c]", *x264, "-crf", "20", "-maxrate", "8M", "-bufsize", "16M", str(lite),
     ], stdin=subprocess.PIPE)
     try:
-        render(f"seconds={seconds}")
+        render(f"seconds={seconds}{query}")
     finally:
         Handler.encoder.stdin.close()
         code = Handler.encoder.wait()
@@ -359,26 +409,56 @@ def make_video(seconds: int) -> None:
     lite.replace(OUT / "cams_lite.mp4")
 
 
+def install() -> None:
+    for name in FILES[1:]:  # the app ships without the full-size video
+        shutil.copy2(OUT / name, APP_OUT / name)
+    print(f"Done: {OUT} and {APP_OUT}. Rebuild the app to include it.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--stills", help="comma-separated times: only draw these frames")
     parser.add_argument("--audio-only", action="store_true")
     parser.add_argument("--seconds", type=int, default=SECONDS, help="shorter video for a quick test")
+    parser.add_argument("--clip", type=Path, help="performance video for the LED screens (only with permission)")
+    parser.add_argument("--start", type=seconds_of, default=0.0, help="where to start in the clip, e.g. 1:30")
+    parser.add_argument("--out", type=Path, help="write here and leave the app alone (for tests)")
+    parser.add_argument("--restore", action="store_true", help="put the generated concert back in the app")
     args = parser.parse_args()
+    global OUT
+    if args.out:
+        OUT = args.out.resolve()
+    if args.clip and not args.clip.is_file():
+        raise SystemExit(f"File not found: {args.clip}")
     for folder in (WORK, OUT, APP_OUT):
         folder.mkdir(parents=True, exist_ok=True)
 
+    if args.restore:
+        if not (BACKUP / "peaks.json").exists():
+            raise SystemExit("There is no backup: the generated concert was never replaced")
+        for name in FILES:
+            shutil.copy2(BACKUP / name, OUT / name)
+        install()
+        return
+    clip = prepare_clip(args.clip, args.start) if args.clip else None
+    query = "&clip=1" if clip else ""
     if args.stills:
-        render(f"stills={args.stills}")
+        render(f"stills={args.stills}{query}")
         print(f"Frames are in {WORK}")
         return
-    make_audio()
-    if not args.audio_only:
+    if clip and not args.out and not (BACKUP / "peaks.json").exists() and all((OUT / name).exists() for name in FILES):
+        BACKUP.mkdir(parents=True, exist_ok=True)
+        for name in FILES:  # peaks.json is last, so it marks a complete backup
+            shutil.copy2(OUT / name, BACKUP / name)
+    if not args.audio_only:  # the picture first: it can fail, and then the old sound still matches
         print("Rendering the video", flush=True)
-        make_video(args.seconds)
-    for name in ("cams_lite.mp4", "stage.m4a", "crowd.m4a", "peaks.json"):
-        shutil.copy2(OUT / name, APP_OUT / name)
-    print(f"Done: {OUT} and {APP_OUT}. Rebuild the app to include it.")
+        make_video(args.seconds, query)
+    make_audio(clip)
+    shutil.rmtree(CLIP, ignore_errors=True)
+    if args.out:
+        print(f"Done: {OUT}. The app was not changed.")
+    else:
+        install()
 
 
 if __name__ == "__main__":

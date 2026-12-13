@@ -54,3 +54,9 @@ bash scripts/prepare_media.sh stage.mp4 golden.mp4 crane.mp4 master.wav # real 3
 ```
 
 The scripts write to `backend/media/` and to the app's `assets/media/`.
+
+### A real performance in the 360° arena
+
+Drag a video file onto **`Add Concert Clip.bat`** and type where it should start. It takes about 12 minutes, then press Run in Android Studio. Double-click the same file to bring the generated concert back.
+
+A normal video has no 360° picture, so the clip plays on the LED screens of our 3D arena, seen correctly from all three cameras. Its sound becomes the stage track, and lights, crowd and automatic HYPE follow its beat. Use only footage you have written permission for, and credit it.
